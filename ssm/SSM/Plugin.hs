@@ -7,12 +7,14 @@ module SSM.Plugin
 
 import Data.Generics (mkM, everywhereM, listify)
 
-import GHC.Plugins as GHC
 import GHC.Hs      as GHC
 import GHC.Plugins as GHC hiding (Auto)
 import GHC.Data.FastString as FS
+import GHC.Parser.Annotation (emptyComments, noAnn, noLocA)
+import GHC.Types.SourceText (SourceText(..))
 import GHC.Types.Name.Occurrence    as Name
 import Data.List
+import Data.List.NonEmpty (NonEmpty(..))
 import Data.Maybe
 import Debug.Trace
 
@@ -20,14 +22,15 @@ import Debug.Trace
 -- The plugin driver, needs to be called exactly like this to work
 
 plugin :: Plugin
-plugin = defaultPlugin { parsedResultAction = const . ssm_plugin }
+plugin = defaultPlugin { parsedResultAction = ssm_plugin }
 
 ----------------------------------------
 -- The plugin itself
 
-ssm_plugin :: [CommandLineOption] -> HsParsedModule -> Hsc HsParsedModule
-ssm_plugin cli parsed = do
+ssm_plugin :: [CommandLineOption] -> ModSummary -> ParsedResult -> Hsc ParsedResult
+ssm_plugin cli _ result = do
   message "plugin started!"
+  let parsed = parsedResultModule result
   let L loc hsMod = hpm_module parsed
   flags <- getDynFlags
 
@@ -39,11 +42,11 @@ ssm_plugin cli parsed = do
       hsMod' <- mkM (annotateBox flags wanted) `everywhereM` hsMod
 
       message "plugin finished!"
-      return parsed { hpm_module = L loc hsMod' }
+      return result { parsedResultModule = parsed { hpm_module = L loc hsMod' } }
     Routine -> do
       hsMod' <- mkM (routineBox flags) `everywhereM` hsMod
       message "plugin finished!"
-      return parsed {hpm_module = L loc hsMod' }
+      return result { parsedResultModule = parsed { hpm_module = L loc hsMod' } }
 
 ----------------------------------------
 -- Transform top-level function declarations annotated with ROUTINE
@@ -52,7 +55,7 @@ annotateBox :: DynFlags -> [RdrName] -> Match GhcPs (LHsExpr GhcPs) -> Hsc (Matc
 annotateBox flags wanted = \case
   {- somewhat dangerous pattern match on the body, but it should work for our
      simple use cases for now. -}
-  match@(Match m_x m_ctx m_ps (GRHSs grhss_x lgrhss@[L _ (GRHS _ _ body)] lbs))
+  match@(Match m_x m_ctx (L patloc m_ps) (GRHSs grhss_x lgrhss@(L _ (GRHS _ _ body) :| []) lbs))
     | isFunRhs m_ctx &&
       unLoc (mc_fun m_ctx) `elem` wanted -> do
         message $ "Transforming function:\n" ++ showPpr flags match
@@ -69,7 +72,7 @@ annotateBox flags wanted = \case
                    (showPpr flags <$> argnames)
                    (lam m_ps lgrhss)
 
-        let match' = Match m_x m_ctx [] (GRHSs grhss_x [noLoc (GRHS noExtField [] body')] lbs)
+        let match' = Match m_x m_ctx (L patloc []) (GRHSs grhss_x (noLocA (GRHS noAnn [] body') :| []) lbs)
 
         message $ "Into:\n" ++ showPpr flags match'
         return match'
@@ -83,7 +86,7 @@ routineBox :: DynFlags -> Match GhcPs (LHsExpr GhcPs) -> Hsc (Match GhcPs (LHsEx
 routineBox flags = \case
   {- somewhat dangerous pattern match on the body, but it should work for our
      simple use cases for now. -}
-  match@(Match m_x m_ctx m_ps (GRHSs grhss_x lgrhss@[L _ (GRHS _ _ body)] lbs))
+  match@(Match m_x m_ctx (L patloc m_ps) (GRHSs grhss_x (L _ (GRHS _ _ body) :| []) lbs))
     | isFunRhs m_ctx -> do
         iate <- isAppliedToRoutine body
         case iate of
@@ -99,9 +102,9 @@ routineBox flags = \case
                   else __box__
                        (showPpr flags fname)
                        (showPpr flags <$> argnames)
-                       (lam m_ps [noLoc (GRHS noExtField [] arg)])
+                       (lam m_ps (noLocA (GRHS noAnn [] arg) :| []))
 
-            let match' = Match m_x m_ctx [] (GRHSs grhss_x [noLoc (GRHS noExtField [] body')] lbs)
+            let match' = Match m_x m_ctx (L patloc []) (GRHSs grhss_x (noLocA (GRHS noAnn [] body') :| []) lbs)
 
             message $ "Into:\n" ++ showPpr flags match'
             return match'
@@ -119,7 +122,7 @@ isAppliedToRoutine (L _ (OpApp _ (L _ (HsVar _ (L _ id))) _ arg))
 isAppliedToRoutine (L _ (OpApp _ f op arg)) = do
   res <- isAppliedToRoutine f
   case res of
-    Just f' -> return $ Just $ noLoc $ OpApp noExtField f' op arg
+    Just f' -> return $ Just $ noLocA $ OpApp noExtField f' op arg
     Nothing -> return Nothing
 isAppliedToRoutine _ = return Nothing
 
@@ -127,30 +130,33 @@ isAppliedToRoutine _ = return Nothing
 -- Wrappers
 
 app :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
-app x y = noLoc (HsApp noExtField x y)
+app x y = noLocA (HsApp noExtField x y)
 
-lam :: [LPat GhcPs] -> [LGRHS GhcPs (LHsExpr GhcPs)] -> LHsExpr GhcPs
-lam pats lgrhss = noLoc (HsLam noExtField (MG noExtField (noLoc [noLoc (Match noExtField LambdaExpr pats (GRHSs noExtField lgrhss (noLoc (EmptyLocalBinds noExtField))))]) Generated))
+lam :: [LPat GhcPs] -> NonEmpty (LGRHS GhcPs (LHsExpr GhcPs)) -> LHsExpr GhcPs
+lam pats lgrhss = noLocA $ HsLam noAnn LamSingle $
+  MG (Generated OtherExpansion DoPmc) $ noLocA
+    [noLocA $ Match noExtField (LamAlt LamSingle) (noLocA pats) $
+      GRHSs emptyComments lgrhss (EmptyLocalBinds noExtField)]
 
 list :: [LHsExpr GhcPs] -> LHsExpr GhcPs
-list exprs = noLoc (ExplicitList noExtField Nothing exprs)
+list exprs = noLocA (ExplicitList noAnn exprs)
 
 (&) :: LHsExpr GhcPs -> LHsExpr GhcPs -> LHsExpr GhcPs
 (&) = app
 infixl 4 &
 
 paren :: LHsExpr GhcPs -> LHsExpr GhcPs
-paren x = noLoc (HsPar noExtField x)
+paren x = noLocA (HsPar (noAnn, noAnn) x)
 
 var :: RdrName -> LHsExpr GhcPs
-var x = noLoc (HsVar noExtField (noLoc x))
+var x = noLocA (HsVar noExtField (noLocA x))
 
 varP :: RdrName -> LPat GhcPs
-varP x = noLoc (VarPat noExtField (noLoc x))
+varP x = noLocA (VarPat noExtField (noLocA x))
 
 
 strLit :: String -> LHsExpr GhcPs
-strLit s = noLoc (HsLit noExtField (HsString NoSourceText (fsLit s)))
+strLit s = noLocA (HsLit noExtField (HsString NoSourceText (fsLit s)))
 
 __box__ :: String -> [String] -> LHsExpr GhcPs -> LHsExpr GhcPs
 __box__ fname argnames body =
@@ -177,7 +183,7 @@ __ROUTINE__ = mkRdrName "ROUTINE"
 -- | {-# ANN ident SrcInfo #-}
 pattern HsAnn :: RdrName -> RdrName -> AnnDecl GhcPs
 pattern HsAnn lhs rhs <-
-  HsAnnotation _ _
+  HsAnnotation _
   (ValueAnnProvenance (L _ lhs))
   (L _ (HsVar _ (L _ rhs)))
 

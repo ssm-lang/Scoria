@@ -39,14 +39,14 @@ executable that compiles `myProgram` to C, and writes it to a file. It can even
 be invoked with Cabal outside the ssm-edsl project directory:
 
 ```
-cabal exec --project-dir=/path/to/ssm-edsl -- runghc MyProgram.hs
+cabal exec --project-dir=/path/to/ssm-edsl -- runghc --ghc-arg=-package --ghc-arg=ssm MyProgram.hs
 ```
 
 By default, the output filepath is derived from the name of the entry point; in
 this case, it would be `myProgram.c`. This can be overriden with the `-o` flag:
 
 ```
-cabal exec --project-dir=/path/to/ssm-edsl -- runghc MyProgram.hs -o myprog.c
+cabal exec --project-dir=/path/to/ssm-edsl -- runghc --ghc-arg=-package --ghc-arg=ssm MyProgram.hs -o myprog.c
 ```
 
 ## Compiler Backend

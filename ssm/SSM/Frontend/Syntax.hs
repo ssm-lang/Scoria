@@ -66,11 +66,11 @@ import qualified Data.List                     as L
 import qualified Data.Map                      as Map
 import           SSM.Util.State
 
+import           Control.Monad                  ( forM )
 import           Control.Monad.State            ( MonadState
                                                 , State
                                                 , StateT(StateT)
                                                 , execState
-                                                , forM
                                                 , get
                                                 , gets
                                                 , modify

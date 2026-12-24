@@ -1,1 +1,3 @@
 packages: .
+
+allow-newer: mainland-pretty:containers, language-c-quote:containers

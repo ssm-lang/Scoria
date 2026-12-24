@@ -64,15 +64,12 @@ module SSM.Interpret.Internal
 
 
 
+import           Control.Monad                  ( filterM, forM, forM_, when )
 import           Control.Monad.ST.Lazy          ( ST )
 import           Control.Monad.State.Lazy       ( MonadState(..)
                                                 , MonadTrans(..)
-                                                , filterM
-                                                , forM
-                                                , forM_
                                                 , gets
                                                 , modify
-                                                , when
                                                 )
 import           Data.Int                       ( Int32
                                                 , Int64

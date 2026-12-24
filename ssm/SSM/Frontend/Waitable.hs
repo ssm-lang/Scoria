@@ -74,7 +74,7 @@ tuplepattern n = TupP vars
   where
     vars :: [Pat]
     vars =
-        [ ConP (mkName "Ptr") [VarP (mkName $ "r" ++ show i)] | i <- [1 .. n] ]
+        [ ConP (mkName "Ptr") [] [VarP (mkName $ "r" ++ show i)] | i <- [1 .. n] ]
 
 -- | Create the right-hand side of a `wait` equation
 equation :: Int -> Exp

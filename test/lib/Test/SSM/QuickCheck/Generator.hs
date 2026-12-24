@@ -23,6 +23,8 @@ import Test.SSM.QuickCheck.Shrink hiding (Ref, Variable)
 
 import Test.QuickCheck
 import Test.QuickCheck.Gen.Unsafe ()
+import Control.Monad (forM)
+import Control.Monad.Fix (mfix)
 import Control.Monad.Reader
 import Control.Monad.State
 

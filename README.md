@@ -5,7 +5,7 @@ This repository contains an embedding of the Sparse Synchronous Model. There is 
 
 ### Installing
 ---
-Install GHC 9.0.1 and Cabal, then clone the repository:
+Install GHC 9.14.2 and Cabal 3.18, then clone the repository:
 ```
 cabal build
 cabal repl

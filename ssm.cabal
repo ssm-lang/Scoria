@@ -77,7 +77,7 @@ library
     , bytestring
     , containers
     , extra
-    , ghc >=9.0 && <9.1
+    , ghc >=9.14 && <9.15
     , language-c-quote
     , mainland-pretty
     , megaparsec
@@ -122,7 +122,7 @@ test-suite 4-arbitrary
     , containers
     , directory
     , extra
-    , ghc >=9.0 && <9.1
+    , ghc >=9.14 && <9.15
     , hspec
     , language-c-quote
     , mainland-pretty
