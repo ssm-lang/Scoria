@@ -150,3 +150,73 @@ test-suite 5-valgrind
   type: exitcode-stdio-1.0
   main-is: Spec.hs
   hs-source-dirs: test/5-valgrind
+
+test-suite 0-trace-parser
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs: test/trace-parser
+  default-language: Haskell2010
+  build-depends: base, ssm, hspec, QuickCheck, text, megaparsec
+
+test-suite 1-regression-syntax
+  import: arbitrary-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs: test/regression-syntax
+  build-tool-depends: hspec-discover:hspec-discover
+  other-modules:
+      Regression.CancelBothSpec
+      Regression.CancelLaterSpec
+      Regression.EmptyFunSpec
+      Regression.FlipFlopLoopSpec
+      Regression.GlobalEventSpec
+      Regression.Int32ArithSpec
+      Regression.LaterAssignOverflowSpec
+      Regression.LaterWaitSpec
+      Regression.ManyContsSpec
+      Regression.MultOverflowIndirectSpec
+      Regression.MultOverflowSpec
+      Regression.NewEventSpec
+      Regression.RecurseExhaustiveSpec
+      Regression.RecurseForeverSpec
+      Regression.SynthesizeAdditionSpec
+      Regression.SynthesizeDelaySpec
+      Regression.SynthesizeForeverRecurseSpec
+      Regression.SynthesizeNamedSpec
+      Regression.SynthesizeRecursiveSpec
+
+test-suite 2-regression-high
+  import: arbitrary-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs: test/regression-high
+  build-tool-depends: hspec-discover:hspec-discover
+  other-modules:
+      Regression.CancelBothSpec
+      Regression.FibRoutineSpec
+      Regression.FibSpec
+      Regression.RecurseForeverSpec
+      Regression.SenderReceiverSpec
+
+test-suite 3-regression-low
+  import: arbitrary-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs: test/regression-low
+  build-tool-depends: hspec-discover:hspec-discover
+  other-modules:
+      Regression.CancelBothSpec
+      Regression.CancelLaterSpec
+      Regression.EmptyFunSpec
+      Regression.FiveForkerSpec
+      Regression.FlipFlopLoopSpec
+      Regression.GlobalEventSpec
+      Regression.Int32ArithSpec
+      Regression.LaterAssignOverwriteSpec
+      Regression.LaterWaitSpec
+      Regression.ManyContsSpec
+      Regression.MultOverflowIndirectSpec
+      Regression.MultOverflowSpec
+      Regression.NewEventSpec
+      Regression.RecurseExhaustDepthSpec
+      Regression.RecurseForeverSpec

@@ -45,15 +45,25 @@ To check generated programs for memory errors with Valgrind:
 cabal test 5-valgrind
 ```
 
+The parser and regression suites can be run together:
+
+```
+cabal test 0-trace-parser 1-regression-syntax 2-regression-high 3-regression-low
+```
+
+The high- and low-level regression suites also use Valgrind. The parser suite
+checks 10,000 generated inputs per property; the syntax suite checks the
+frontend's generated core representation.
+
 Hspec arguments can be passed through Cabal. For example:
 
 ```
 cabal test 4-arbitrary --test-options='--match "Random program"'
 ```
 
-Both suites use QuickCheck to generate random programs that are compiled and
-executed. By default, each generates 100 programs. This can be adjusted via
-parameter:
+The `4-arbitrary` and `5-valgrind` suites use QuickCheck to generate random
+programs that are compiled and executed. By default, each generates 100
+programs. This can be adjusted via parameter:
 
 ```
 cabal test 4-arbitrary --test-options='--qc-max-success 420'
@@ -114,6 +124,7 @@ spec = ...
 ```
 
 hspec-discover will run whatever is in the module's `spec` definition.
+Also add the module to the suite's `other-modules` in `ssm.cabal`.
 
 ### Adding Test Suites
 

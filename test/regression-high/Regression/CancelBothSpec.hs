@@ -20,4 +20,4 @@ fun0 = routine $ do
     after (nsecs 3872) v1 false
 
 spec :: H.Spec
-spec = T.correctSpec "CancelBoth" fun0
+spec = T.correctSpec "HighCancelBoth" fun0

@@ -50,7 +50,13 @@ jobs:
           path: ${{ steps.haskell.outputs.cabal-store }}
           key: ${{ steps.cabal-cache.outputs.cache-primary-key }}
 
+      - name: Run parser and regression suites
+        run: >-
+          cabal test 0-trace-parser 1-regression-syntax 2-regression-high 3-regression-low
+          -j1 --keep-going --test-show-details=direct
+
       - name: Compare generated programs with the interpreter
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: cabal test 4-arbitrary --test-show-details=direct
 
       - name: Check generated programs with Valgrind
