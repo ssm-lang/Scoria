@@ -76,7 +76,11 @@ ifdef SSMTARGET
 export SSMTARGET
 endif
 
+ifdef SSM_BUILD_DIR
+BUILDDIR := $(abspath $(SSM_BUILD_DIR))
+else
 BUILDDIR := $(CURDIR)/build/$(PLATFORM)
+endif
 
 # Set up build directory and recursively invoke Makefile from within, with the
 # same goals.
@@ -230,6 +234,21 @@ CFLAGS += -Wall -O2 -g -Wpedantic
 ##
 
 ARFLAGS = -crU
+
+# Track build options when reusing the test build directory.
+ifdef SSM_TRACK_BUILD_CONFIG
+export SSM_BUILD_CONFIG := $(CC)|$(AR)|$(ARFLAGS)|$(CFLAGS)|$(CPPFLAGS)|$(LDFLAGS)|$(LDLIBS)|$(PATH)|$(CPATH)|$(C_INCLUDE_PATH)|$(LIBRARY_PATH)
+
+.PHONY: ssm_force_build_config
+ssm_force_build_config:
+
+.ssm-build-config: ssm_force_build_config
+	@printf '%s\n' "$$SSM_BUILD_CONFIG" > $@.tmp
+	@cmp -s $@.tmp $@ || cp $@.tmp $@
+	@$(RM) $@.tmp
+
+$(RUNTIMESRC:%.c=%.o) $(PLATFORMSRC:%.c=%.o) $(GEN_SRCS:%.c=%.o): .ssm-build-config
+endif
 
 
 ########

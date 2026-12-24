@@ -1,4 +1,4 @@
-cabal-version: 1.12
+cabal-version: 2.2
 
 name:           ssm
 version:        0.1.0.0
@@ -8,7 +8,7 @@ bug-reports:    https://github.com/githubuser/ssm/issues
 author:         Author name here
 maintainer:     example@example.com
 copyright:      2021 Author name here
-license:        BSD3
+license:        BSD-3-Clause
 license-file:   LICENSE
 build-type:     Simple
 extra-source-files:
@@ -69,6 +69,8 @@ library
       SSM.Util.State
   other-modules:
       Paths_ssm
+  autogen-modules:
+      Paths_ssm
   hs-source-dirs:
       ssm
   build-depends:
@@ -90,9 +92,7 @@ library
     , time
   default-language: Haskell2010
 
-test-suite 4-arbitrary
-  type: exitcode-stdio-1.0
-  main-is: Spec.hs
+common arbitrary-test
   other-modules:
       Test.SSM.Build
       Test.SSM.Prop
@@ -110,9 +110,10 @@ test-suite 4-arbitrary
       Test.SSM.Report
       Test.SSM.Trace
       Paths_ssm
+  autogen-modules:
+      Paths_ssm
   hs-source-dirs:
       test/lib
-      test/arbitrary
   ghc-options: -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Diff
@@ -137,3 +138,15 @@ test-suite 4-arbitrary
     , text
     , time
   default-language: Haskell2010
+
+test-suite 4-arbitrary
+  import: arbitrary-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs: test/arbitrary
+
+test-suite 5-valgrind
+  import: arbitrary-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  hs-source-dirs: test/5-valgrind

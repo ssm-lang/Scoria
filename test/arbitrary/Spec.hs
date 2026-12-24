@@ -1,14 +1,11 @@
 import           SSM.Core.Program
 import qualified Test.QuickCheck               as QC
-import qualified Test.QuickCheck.Monadic       as QC
 import qualified Test.SSM.Prop                 as T
 
 import           Test.Hspec                     ( describe
                                                 , hspec
                                                 )
-import           Test.Hspec.QuickCheck          ( modifyMaxSuccess
-                                                , prop
-                                                )
+import           Test.Hspec.QuickCheck          ( prop )
 
 -- | Hspec entry point for arbitrary quickcheck test.
 --
@@ -21,14 +18,6 @@ import           Test.Hspec.QuickCheck          ( modifyMaxSuccess
 main :: IO ()
 main = hspec $ do
   describe "Random program" $ do
-
-    -- Uncomment these to run them first, though note that propCorrect already
-    -- tests these internally.
-
-    -- prop "compiles to a binary (via C)"
-    --   $ T.propCompiles T.RandomTest
-    -- prop "compiles and runs without memory errors"
-    --   $ T.propValgrind T.RandomTest
 
     prop "compiles and runs according to interpreter"
          (T.propCorrect T.RandomTest :: Program -> QC.Property)

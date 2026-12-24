@@ -6,6 +6,7 @@ Our testing stack relies on the following external tools:
 - Hspec, for managing tests within each test suite and handling CLI arguments.
 - Quickcheck, for generating arbitrary programs, asserting properties about
   them, and shrinking them to produce minimal failing test cases.
+- Valgrind, for checking generated programs for memory errors.
 
 Internally, we also provide the following components to help testing:
 
@@ -31,10 +32,17 @@ To run all tests:
 cabal test
 ```
 
-This runs all enabled test suites. To run the arbitrary-program suite:
+This runs all enabled test suites, including the Valgrind suite. To compare
+generated programs with the interpreter without running Valgrind:
 
 ```
 cabal test 4-arbitrary
+```
+
+To check generated programs for memory errors with Valgrind:
+
+```
+cabal test 5-valgrind
 ```
 
 Hspec arguments can be passed through Cabal. For example:
@@ -43,12 +51,12 @@ Hspec arguments can be passed through Cabal. For example:
 cabal test 4-arbitrary --test-options='--match "Random program"'
 ```
 
-The `arbitrary` test suite (named `4-arbitrary`) uses QuickCheck to generate
-random programs that are compiled and executed. By default, it generates 100
-random programs per property. This can be adjusted via parameter:
+Both suites use QuickCheck to generate random programs that are compiled and
+executed. By default, each generates 100 programs. This can be adjusted via
+parameter:
 
 ```
-cabal test --test-options='--qc-max-success 420'
+cabal test 4-arbitrary --test-options='--qc-max-success 420'
 ```
 
 Options written about here are given in long form for clarity; shorthand is also

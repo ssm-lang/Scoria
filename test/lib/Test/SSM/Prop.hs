@@ -86,7 +86,6 @@ propCorrectWithSize tn program (aQSize, eQSize) = do
   reportProgramOnFail slug program
   cSrc        <- doCompile slug program
   fp          <- doMake slug cSrc (aQSize, eQSize)
-  _           <- doVg slug fp
   (_, out, _) <- doExec slug fp
   cTrace      <- doParseOutput slug out
   iTrace      <- doInterpret slug program (length $ lines out) (aQSize, eQSize)

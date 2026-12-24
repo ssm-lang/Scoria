@@ -8,6 +8,7 @@ module Test.SSM.Build
 import           Data.Char                      ( isSpace )
 import           Data.List                      ( dropWhileEnd )
 import           System.Directory               ( createDirectoryIfMissing )
+import           System.Environment             ( getProgName )
 import           System.Exit                    ( ExitCode(..) )
 import           System.Process                 ( readProcessWithExitCode )
 
@@ -44,9 +45,9 @@ doCompile slug program = do
 -- since we are already relying on cabal test executing there.
 doMake :: Slug -> String -> (Int, Int) -> QC.PropertyM IO FilePath
 doMake slug cSrc (aQSize, eQSize) = do
-  -- Remove and recreate build directory to ensure clean build.
-  _   <- make "clean"
-  out <- make "make_builddir"
+  suite <- QC.run getProgName
+  -- Keep the runtime and platform libraries between generated programs.
+  out <- make suite "make_builddir"
 
   let -- Where the build will take place
       buildDir = dropWhileEnd isSpace out
@@ -59,10 +60,10 @@ doMake slug cSrc (aQSize, eQSize) = do
   QC.run $ writeFile srcPath cSrc
   -- Add helper script to make the previous step easier.
   reportScriptOnFail slug "load-c"
-    $ loadCScript (reportDir slug </> target ++ ".c") buildDir srcPath
+    $ loadCScript suite (reportDir slug </> target ++ ".c") buildDir srcPath
 
   -- Build executable.
-  _ <- make target
+  _ <- make suite target
 
   -- Add executable to report directory upon failure.
   reportFileOnFail slug execPath (target ++ ".exe")
@@ -72,25 +73,27 @@ doMake slug cSrc (aQSize, eQSize) = do
   target = show slug
 
   -- | Build list of parameters to pass to make, in addition to target 't'.
-  mkArgs t =
+  mkArgs suite t =
     [ "PLATFORM=" ++ buildPlatform
     , "SSM_ACT_QUEUE_SIZE=" ++ show aQSize
     , "SSM_EVENT_QUEUE_SIZE=" ++ show eQSize
+    , "SSM_BUILD_DIR=build/trace-tests/" ++ suite ++ "/" ++ show aQSize ++ "-" ++ show eQSize
+    , "SSM_TRACK_BUILD_CONFIG=1"
     , t
     ]
 
   -- | Call make with target, and handle error(s), if any.
-  make t = do
-    (code, out, err) <- QC.run $ readProcessWithExitCode "make" (mkArgs t) ""
+  make suite t = do
+    (code, out, err) <- QC.run $ readProcessWithExitCode "make" (mkArgs suite t) ""
     case code of
       ExitSuccess   -> return out
       ExitFailure c -> do
-        reportUnixError slug ("make" : mkArgs t) (c, out, err)
+        reportUnixError slug ("make" : mkArgs suite t) (c, out, err)
         fail $ "Make error: " ++ t
 
   -- | Generate helper script that loads the generated .c file in the report
   --   directory back into the build directory.
-  loadCScript src dstDir dst = unlines
+  loadCScript suite src dstDir dst = unlines
     [ "#!/usr/bin/env bash"
     , ""
     , "GITROOT=\"$(git rev-parse --show-toplevel)\""
@@ -103,7 +106,7 @@ doMake slug cSrc (aQSize, eQSize) = do
     , ""
     , "echo \"# Copied generated .c file into the build directory\""
     , "echo \"# To build, run:\""
-    , "echo \"    make " ++ unwords (mkArgs target) ++ "\""
+    , "echo \"    make " ++ unwords (mkArgs suite target) ++ "\""
     ]
 
 -- | Test compiled program with valgrind.

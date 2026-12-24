@@ -20,6 +20,7 @@ import           System.Directory               ( createDirectoryIfMissing
                                                 , setOwnerExecutable
                                                 , setPermissions
                                                 )
+import           System.Environment             ( getProgName )
 
 import           SSM.Compile                    ( SSMProgram(..) )
 import           SSM.Pretty                     ( prettyProgram )
@@ -42,11 +43,11 @@ lowRegressionSuiteDir = "test/regression-low/Regression"
 data TestName = RandomTest | NamedTest String deriving (Show, Eq)
 
 -- | Identifier for each test run, used to determine report directory name.
-data Slug = SlugGenerated Int | SlugNamed String deriving Eq
+data Slug = SlugGenerated String Int | SlugNamed String deriving Eq
 
 instance Show Slug where
-  show (SlugGenerated i) = "Arb" ++ show i
-  show (SlugNamed     n) = n
+  show (SlugGenerated prefix i) = prefix ++ show i
+  show (SlugNamed n) = n
 
 -- | Generate Slug from TestName, using the current POSIX time for timestamps.
 --
@@ -61,12 +62,14 @@ getSlug (NamedTest name)
  where
   sl = SlugNamed name
   validName name = (not . null) name && (isUpper . head) name
-getSlug RandomTest = getSlug' 1
+getSlug RandomTest = do
+  suite <- getProgName
+  getSlug' (if suite == "5-valgrind" then "ArbValgrind" else "Arb") 1
  where
-  getSlug' i = do
-    let sl = SlugGenerated i
+  getSlug' prefix i = do
+    let sl = SlugGenerated prefix i
     pathExists <- doesPathExist $ reportDir sl
-    if pathExists then getSlug' (i + 1) else return sl
+    if pathExists then getSlug' prefix (i + 1) else return sl
 
 -- | Report the test directory after a test fails.
 reportSlug :: Monad m => Slug -> QC.PropertyM m ()
