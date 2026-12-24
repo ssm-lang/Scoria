@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Valgrind
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valgrind
+
+      - name: Set up Haskell
+        id: haskell
+        uses: haskell-actions/setup@v2
+        with:
+          ghc-version: '9.14.2'
+          cabal-version: '3.18.2.0'
+
+      - name: Resolve dependencies
+        run: cabal build all --enable-tests --dry-run
+
+      - name: Restore Cabal store
+        id: cabal-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.haskell.outputs.cabal-store }}
+          key: ${{ runner.os }}-ghc-${{ steps.haskell.outputs.ghc-version }}-cabal-${{ steps.haskell.outputs.cabal-version }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: |
+            ${{ runner.os }}-ghc-${{ steps.haskell.outputs.ghc-version }}-cabal-${{ steps.haskell.outputs.cabal-version }}-
+
+      - name: Build
+        id: build
+        run: cabal build all --enable-tests
+
+      - name: Save Cabal store
+        if: steps.cabal-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.haskell.outputs.cabal-store }}
+          key: ${{ steps.cabal-cache.outputs.cache-primary-key }}
+
+      - name: Compare generated programs with the interpreter
+        run: cabal test 4-arbitrary --test-show-details=direct
+
+      - name: Check generated programs with Valgrind
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cabal test 5-valgrind --test-show-details=direct
+
+      - name: Upload failure reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trace-reports
+          path: trace-report/
+          if-no-files-found: ignore
+          retention-days: 14
