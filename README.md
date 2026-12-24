@@ -182,55 +182,7 @@ waitSingle(*int r) {
   wait [r]
 }
 ```
-This looks nice and is very readable, but it's a shame that the variable names we chose in `myfib`, namely `r1` and `r2`, are not in the generated code. Fortunately for us, a colleague of Koen, Joel & I (Agustin Mista) has written a plugin that will _capture_ names created by monadic `do` expressions. The plugin runs before typechecking and transforms expressions such as
-```Haskell
-do a <- ma
-   b <- mb
-   mc
-   return (a + b)
-```
-into
-```Haskell
-do a <- ma `annotateM` (Just "a", {- some additional location information -})
-   b <- mb `annotateM` (Just "b", {- some additional location information -})
-   mc
-   return (a + b)
-```
-We can enable this plugin in our file by importing a file and enabling a GHC option. Agustin says he will make the plugin also insert the import statement in the future, so you'll only have to enable the GHC option in the future. Our file now begins like this
-```Haskell
-{-# OPTIONS_GHC -fplugin BinderAnn.Monadic #-}
-module Fib where
-
-import BinderAnn.Monadic
-import SSM
-```
-and the prettyprinter will now output this code
-```
-> putStrLn $ prettyPrint $ myfib 13 inputref
-entrypoint:
-  myfib(13, r)
-
-myfib(int n, *int r) {
-  int r1 = var 0
-  int r2 = var 0
-  if((n < 2)) {
-    after 1 SSMSecond then r = 1
-  } else {
-    fork [myfib((n - 1), r1), myfib((n - 2), r2), mysum(r1, r2, r)]
-  }
-}
-
-mysum(*int r1, *int r2, *int r) {
-  fork [waitSingle(r1), waitSingle(r2)]
-  int v1 = *r1
-  int v2 = *r2
-  after 1 SSMSecond then r = (v1 + v2)
-}
-
-waitSingle(*int r) {
-  wait [r]
-}
-```
+Local references receive generated names in the compiled program.
 
 ### Interpreting Programs
 ---

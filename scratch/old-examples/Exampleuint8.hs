@@ -1,7 +1,5 @@
-{-# OPTIONS_GHC -fplugin BinderAnn.Monadic #-}
 module Exampleuint8 where
 
-import BinderAnn.Monadic
 import SSM
 import Ssm.Compiler.Cli(compileCli)
 

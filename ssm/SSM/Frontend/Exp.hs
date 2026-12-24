@@ -1,6 +1,5 @@
 {- | This module exposes the `Exp` type that is used to talk about expressions in the
 frontend EDSL -}
-{-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 module SSM.Frontend.Exp
@@ -10,9 +9,6 @@ module SSM.Frontend.Exp
 import           SSM.Frontend.Box
 import           SSM.Frontend.Syntax
 
-import           BinderAnn.Monadic
-
-import           Control.Monad.State
 import           Data.Int
 import           Data.Proxy
 import           Data.Word
@@ -27,24 +23,6 @@ instance Arg (Exp a) where
     arg name (x : xs) (Exp b) = do
         emit $ Argument (Ident name Nothing) (Ident x Nothing) (Left b)
         return $ (Exp (Var (expType b) (Ident x Nothing)), xs)
-
--- | BinderAnn instance for `Exp`, so that we can capture source information
-instance AnnotatedM SSM (Exp a) where
-    annotateM ma info = do
-        v     <- ma
-        stmts <- gets statements
-        let stmt  = last stmts
-        let stmt' = renameStmt stmt $ let (Info n i) = info in (n, i)
-        modify $ \st -> st { statements = init stmts ++ [stmt'] }
-        return $ renameExp v info
-      where
-          -- | Rename expression with source information
-          renameExp :: Exp a -> SrcInfo -> Exp a
-          renameExp e (Info Nothing  _      ) = e
-          renameExp e (Info _        Nothing) = e
-          renameExp e (Info (Just n) info   ) = case e of
-              Exp (Var t _) -> Exp $ Var t (Ident n info)
-              _             -> e
 
 -- | Literals
 newtype Lit a = FLit SSMLit    -- ^ literals

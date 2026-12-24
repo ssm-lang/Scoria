@@ -42,7 +42,6 @@ module SSM.Frontend.Syntax
       -- * Statements
   , SSMStm(..)
   , getProcedureName
-  , renameStmt
   , isHandler
 
       -- * SSM Monad
@@ -105,15 +104,6 @@ data SSMStm
     | Argument Ident Ident (Either S.SSMExp Reference)
     | Result Ident  -- ^ Mark the end of a procedure
     | Handler Handler
-
-renameStmt :: SSMStm -> (Maybe String, Maybe (String, Int, Int)) -> SSMStm
-renameStmt s (Nothing, _      ) = s
-renameStmt s (_      , Nothing) = s
-renameStmt s (Just n, info) =
-  let srcinfo = Ident n info
-  in  case s of
-        NewRef n e -> NewRef srcinfo e
-        _          -> s
 
 {- | Check if an `SSM` computation represents a call to a single handler. In that case,
 return the handler. Otherwise, return Nothing. -}

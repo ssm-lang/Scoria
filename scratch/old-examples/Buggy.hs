@@ -1,7 +1,5 @@
-{-# OPTIONS_GHC -fplugin BinderAnn.Monadic #-}
 module Buggy where
 
-import BinderAnn.Monadic
 import SSM
 
 fun2 :: Ref Bool -> Ref Bool -> Exp Bool -> SSM ()

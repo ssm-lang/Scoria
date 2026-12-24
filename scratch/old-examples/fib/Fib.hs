@@ -1,5 +1,3 @@
-{-# OPTIONS_GHC -fplugin BinderAnn.Monadic #-}
-import BinderAnn.Monadic
 import SSM
 import Ssm.Compiler.Cli(compileCli)
 

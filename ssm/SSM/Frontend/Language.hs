@@ -105,8 +105,6 @@ import Data.Proxy
 
 import Control.Monad.State
 
-import BinderAnn.Monadic
-
 import SSM.Frontend.Syntax
 import SSM.Frontend.Box
 import SSM.Frontend.Ref

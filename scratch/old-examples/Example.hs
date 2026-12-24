@@ -1,7 +1,5 @@
-{-# OPTIONS_GHC -fplugin BinderAnn.Monadic #-}
 module Example where
 
-import BinderAnn.Monadic
 import Core
 import SSM
 import Data.Int
