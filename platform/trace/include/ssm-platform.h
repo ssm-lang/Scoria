@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-extern void ssm_initialize_program(void);
+extern int ssm_program_initialize(void);
 
 extern void ssm_throw(int reason, const char *file, int line, const char *func);
 

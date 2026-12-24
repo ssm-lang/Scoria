@@ -2,7 +2,7 @@
 
 Our testing stack relies on the following external tools:
 
-- Stack, for managing test suites and providing the CLI for running tests.
+- Cabal, for managing test suites and providing the CLI for running tests.
 - Hspec, for managing tests within each test suite and handling CLI arguments.
 - Quickcheck, for generating arbitrary programs, asserting properties about
   them, and shrinking them to produce minimal failing test cases.
@@ -28,35 +28,32 @@ Internally, we also provide the following components to help testing:
 To run all tests:
 
 ```
-stack test
+cabal test
 ```
 
-This will run all test suites. To run a specific test suite, e.g., only the
-regression test suite (named `1-regression-low`), run:
+This runs all enabled test suites. To run the arbitrary-program suite:
 
 ```
-stack test :1-regression-low
+cabal test 4-arbitrary
 ```
 
-If any specific regression test fails, Hspec will you that it can be rerun using
-the `--match` parameter. You can tell Stack to forward this argument to Hspec:
+Hspec arguments can be passed through Cabal. For example:
 
 ```
-stack test :1-regression-low --test-arguments '--match "/Regression.ManyConts"'
+cabal test 4-arbitrary --test-options='--match "Random program"'
 ```
 
-The `arbitrary` test suite (named `2-arbitrary`) uses QuickCheck to generate
+The `arbitrary` test suite (named `4-arbitrary`) uses QuickCheck to generate
 random programs that are compiled and executed. By default, it generates 100
 random programs per property. This can be adjusted via parameter:
 
 ```
-stack test --test-arguments '--qc-max-success 420'
+cabal test --test-options='--qc-max-success 420'
 ```
 
 Options written about here are given in long form for clarity; shorthand is also
 available:
 
-- `--test-arguments '<args>'` abbreviates to `--ta '<args>'`
 - `--match` abbreviates to `-m`
 - `--qc-max-success` abbreviates to `-a`
 
@@ -112,25 +109,18 @@ hspec-discover will run whatever is in the module's `spec` definition.
 
 ### Adding Test Suites
 
-To add a test suite, add to the `tests` section of `package.yaml`. Stack's test
-suite features are sparsely documented, but are fairly self-explanatory, and
-based on [Cabal's][cabal-test]. Some things to note:
+To add a test suite, add a `test-suite` stanza to `ssm.cabal`. See
+[Cabal's test suite documentation][cabal-test]. Some things to note:
 
-- When `stack test` is invoked without arguments, all test suites are run
-  alphabetically. Thus, the name of each test suite is prepended with a number
-  to specify the order they should run (e.g., simpler tests first, so that
-  errors are caught earlier).
-
-- Each test suite needs to specify an entry point, in the `main` field
-  (corresponding to Cabal's `main-is` field). The specified module is
+- Each test suite needs to specify an entry point in the `main-is` field. The specified module is
   conventionally named `Spec.hs`, and should define a `main :: IO ()` function.
 
 - Each test suite should specify a list of source directories in the
-  `source-dirs` field. This should include `test/lib`, the root of this
+  `hs-source-dirs` field. This should include `test/lib`, the root of this
   project's test helper library (see below), and the root of the test suite
   where `Spec.hs` is found.
 
-- The dependencies for a test suite, specified by the `dependencies` field,
+- The dependencies for a test suite, specified by the `build-depends` field,
   should include the `ssm` library, which will transitively include all
   dependencies the main compiler pipeline has.
 

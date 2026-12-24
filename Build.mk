@@ -138,7 +138,7 @@ SSM_SRCS := $(foreach hs,$(wildcard $(MAKECMDDIR)/*.hs),$(notdir $(hs)))
 
 # Build rule for .c files from SSM EDSL files.
 $(SSM_SRCS:%.hs=%.c): %.c: %.hs
-	stack --stack-yaml $(SSMDIR)/stack.yaml runghc $< -- -o $@
+	cabal exec --project-dir=$(SSMDIR) -- runghc $< -o $@
 
 ########
 # Runtime library compilation (.c => .a)

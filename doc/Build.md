@@ -13,7 +13,7 @@ interact with one another.
 
 The frontend of the compiler is written in Haskell, and compiles an SSM
 program's source represention to generated C code. This compiler component is
-built using Haskell Stack.
+built using Cabal.
 
 Since source programs are themselves written in Haskell files, the compiler
 frontend is exposed as a Haskell library rather than an executable. This library
@@ -36,17 +36,17 @@ main = compileCli myProgram
 
 The definition of the `main` function allows `MyProgram.hs` to be built as an
 executable that compiles `myProgram` to C, and writes it to a file. It can even
-be invoked with Stack outside the ssm-edsl project directory:
+be invoked with Cabal outside the ssm-edsl project directory:
 
 ```
-stack --stack-yaml /path/to/ssm-edsl/stack.yaml runghc MyProgram.hs
+cabal exec --project-dir=/path/to/ssm-edsl -- runghc MyProgram.hs
 ```
 
 By default, the output filepath is derived from the name of the entry point; in
 this case, it would be `myProgram.c`. This can be overriden with the `-o` flag:
 
 ```
-stack --stack-yaml /path/to/ssm-edsl/stack.yaml runghc MyProgram.hs -- -o myprog.c
+cabal exec --project-dir=/path/to/ssm-edsl -- runghc MyProgram.hs -o myprog.c
 ```
 
 ## Compiler Backend

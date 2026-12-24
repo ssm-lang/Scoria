@@ -41,7 +41,7 @@ doCompile slug program = do
 -- | Compile a C program using make; returns path of the built executable.
 --
 -- Note that the paths here are all relative to the root of the project path,
--- since we are already relying on stack test always executing there.
+-- since we are already relying on cabal test executing there.
 doMake :: Slug -> String -> (Int, Int) -> QC.PropertyM IO FilePath
 doMake slug cSrc (aQSize, eQSize) = do
   -- Remove and recreate build directory to ensure clean build.

@@ -14,9 +14,9 @@ import           Test.Hspec.QuickCheck          ( modifyMaxSuccess
 --
 -- To specify the number of random programs to test from the command line,
 -- adjust the maxSuccess parameters with the -a or --qc-max-success arguments.
--- For instance, invoking from stack:
+-- For instance, invoking from Cabal:
 --
--- > stack test --test-arguments='-a 420'
+-- > cabal test --test-options='-a 420'
 --
 main :: IO ()
 main = hspec $ do

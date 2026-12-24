@@ -5,10 +5,10 @@ This repository contains an embedding of the Sparse Synchronous Model. There is 
 
 ### Installing
 ---
-Clone the repository
+Install GHC 9.0.1 and Cabal, then clone the repository:
 ```
-stack build
-stack repl
+cabal build
+cabal repl
 ```
 
 ### EDSL API
@@ -234,7 +234,7 @@ waitSingle(*int r) {
 
 ### Interpreting Programs
 ---
-If you wrote your own program in e.g `Foo.hs` and run `stack repl` followed by `:load Foo.hs`, that load instruction will nuke the other loads that already happened. To run the interpreter or code generator it is necessary to load them again `:load LowInterpreter.hs`, `LowCodeGen.hs`. I will make an 'export-all' file soon, that will replace `Frontend.hs`.
+If you wrote your own program in e.g `Foo.hs` and run `cabal repl` followed by `:load Foo.hs`, that load instruction will nuke the other loads that already happened. To run the interpreter or code generator it is necessary to load them again `:load LowInterpreter.hs`, `LowCodeGen.hs`. I will make an 'export-all' file soon, that will replace `Frontend.hs`.
 
 The interpreter has type `interpret :: Program -> Output`. The output is a trace of the actions it's taken. At the end it will print the result of any input references, such as the `inputref` in `myfib 13 inputref`. Running the interpreter and printing the output nicely is done like this.
 ```Haskell
@@ -481,4 +481,4 @@ do r <- testSingle (transpile (myfib 5 inputref)) (Just 10000)
    return ()
 ```
 it will print `Good`, which means the test was successful. Now, this only means that the interpreter and the code generator does the same thing. We still pray that they do the right thing ;)
-In `Spec.hs` there's a property that generates random programs and runs this test for all of them. You can run the tests by issuing `stack test`.
+In `Spec.hs` there's a property that generates random programs and runs this test for all of them. You can run the tests by issuing `cabal test`.
